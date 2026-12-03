@@ -28,7 +28,7 @@ class KPtyProcessPrivate;
  * it was opened successfully by checking that pty()->masterFd() is not -1.
  *
  * The PTY is always made the process' controlling TTY.
- * Utmp registration and connecting the stdio handles to the PTY are optional.
+ * Connecting the stdio handles to the PTY is optional.
  *
  * No attempt to integrate with QProcess' waitFor*() functions was made,
  * for it is impossible. Note that execute() does not work with the PTY, too.
@@ -115,22 +115,14 @@ public:
     PtyChannels ptyChannels() const;
 
     /*!
-     * Set whether to register the process as a TTY login in utmp.
+     * Formerly enabled or disabled utmp registration. This function has no effect.
      *
-     * Utmp is disabled by default.
-     * It should enabled for interactively fed processes, like terminal
-     * emulations.
-     *
-     * This function must be called before starting the process.
-     *
-     * \a value whether to register in utmp.
+     * \a value The requested registration setting. This argument is ignored.
      */
     void setUseUtmp(bool value);
 
     /*!
-     * Get whether to register the process as a TTY login in utmp.
-     *
-     * Returns whether to register in utmp
+     * Always returns \c false because utmp support has been removed.
      */
     bool isUseUtmp() const;
 

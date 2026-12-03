@@ -23,7 +23,7 @@ struct termios;
  * \inmodule KPty
  *
  * \brief Provides primitives for opening & closing a pseudo TTY pair, assigning the
- * controlling TTY, utmp registration and setting various terminal attributes.
+ * controlling TTY and setting various terminal attributes.
  */
 class KPTY_EXPORT KPty
 {
@@ -38,8 +38,7 @@ public:
     /*!
      * Destructor:
      *
-     * If the pty is still open, it will be closed. Note, however, that
-     * an utmp registration is not undone.
+     * If the pty is still open, it will be closed.
      */
     ~KPty();
 
@@ -112,21 +111,16 @@ public:
     void setCTty();
 
     /*!
-     * Creates an utmp entry for the tty.
-     * This function must be called after calling setCTty and
-     * making this pty the stdin.
+     * Formerly created a utmp entry for the tty. This function has no effect.
      *
-     * \a user the user to be logged on
+     * \a user The user name. This argument is ignored.
      *
-     * \a remotehost the host from which the login is coming. This is
-     *  not the local host. For remote logins it should be the hostname
-     *  of the client. For local logins from inside an X session it should
-     *  be the name of the X display. Otherwise it should be empty.
+     * \a remotehost The remote host name. This argument is ignored.
      */
     void login(const char *user = nullptr, const char *remotehost = nullptr);
 
     /*!
-     * Removes the utmp entry for this tty.
+     * Formerly removed the utmp entry for this tty. This function has no effect.
      */
     void logout();
 

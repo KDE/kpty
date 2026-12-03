@@ -11,7 +11,12 @@
 
 #include "kpty_p.h"
 
+#if !HAVE_OPENPTY
+#include <QFile>
+#include <QFileInfo>
 #include <QProcess>
+#endif
+
 #include <kpty_debug.h>
 
 // __USE_XOPEN isn't defined by default in ICC
@@ -26,7 +31,6 @@
 #include <sys/param.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
-#include <sys/time.h>
 #include <sys/types.h>
 
 #include <cerrno>
@@ -35,7 +39,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #if HAVE_PTY_H
@@ -46,43 +49,6 @@
 #include <libutil.h>
 #elif HAVE_UTIL_H
 #include <util.h>
-#endif
-
-#ifdef UTEMPTER_PATH
-// utempter uses 'add' and 'del' whereas ulog-helper uses 'login' and 'logout'
-#ifndef UTEMPTER_ULOG
-#define UTEMPTER_ADD "add"
-#define UTEMPTER_DEL "del"
-#else
-#define UTEMPTER_ADD "login"
-#define UTEMPTER_DEL "logout"
-#endif
-class UtemptProcess : public QProcess
-{
-public:
-    UtemptProcess()
-    {
-        setChildProcessModifier([this]() {
-            // These are the file descriptors the utempter helper wants
-            dup2(cmdFd, 0);
-            dup2(cmdFd, 1);
-            dup2(cmdFd, 3);
-        });
-    }
-
-    int cmdFd;
-};
-#else
-#include <utmp.h>
-#if HAVE_UTMPX
-#include <utmpx.h>
-#endif
-#if !defined(_PATH_UTMPX) && defined(_UTMPX_FILE)
-#define _PATH_UTMPX _UTMPX_FILE
-#endif
-#if !defined(_PATH_WTMPX) && defined(_WTMPX_FILE)
-#define _PATH_WTMPX _WTMPX_FILE
-#endif
 #endif
 
 /* for HP-UX (some versions) the extern C is needed, and for other
@@ -146,9 +112,6 @@ KPtyPrivate::KPtyPrivate(KPty *parent)
     , ownMaster(true)
     , q_ptr(parent)
 {
-#ifdef UTEMPTER_PATH
-    utempterPath = QStringLiteral(UTEMPTER_PATH);
-#endif
 }
 
 KPtyPrivate::~KPtyPrivate()
@@ -446,172 +409,12 @@ void KPty::setCTty()
     tcsetpgrp(d->slaveFd, pgrp);
 }
 
-void KPty::login(const char *user, const char *remotehost)
+void KPty::login(const char *, const char *)
 {
-#ifdef UTEMPTER_PATH
-    Q_D(KPty);
-
-    Q_UNUSED(user);
-
-    // Emulating libutempter version 1.1.6
-    if (!d->utempterPath.isEmpty()) {
-        UtemptProcess utemptProcess;
-        utemptProcess.cmdFd = d->masterFd;
-        utemptProcess.setProgram(d->utempterPath);
-        utemptProcess.setArguments(QStringList() << QStringLiteral(UTEMPTER_ADD) << QString::fromLocal8Bit(remotehost));
-        utemptProcess.setProcessChannelMode(QProcess::ForwardedChannels);
-        utemptProcess.start();
-        utemptProcess.waitForFinished();
-    }
-
-#else
-#if HAVE_UTMPX
-    struct utmpx l_struct;
-#else
-    struct utmp l_struct;
-#endif
-    memset(&l_struct, 0, sizeof(l_struct));
-    // note: strncpy without terminators _is_ correct here. man 4 utmp
-
-    if (user) {
-        strncpy(l_struct.ut_name, user, sizeof(l_struct.ut_name));
-    }
-
-    if (remotehost) {
-        strncpy(l_struct.ut_host, remotehost, sizeof(l_struct.ut_host));
-#if HAVE_STRUCT_UTMP_UT_SYSLEN
-        l_struct.ut_syslen = qMin(strlen(remotehost), sizeof(l_struct.ut_host));
-#endif
-    }
-
-#ifndef __GLIBC__
-    Q_D(KPty);
-    const char *str_ptr = d->ttyName.data();
-    if (!memcmp(str_ptr, "/dev/", 5)) {
-        str_ptr += 5;
-    }
-    strncpy(l_struct.ut_line, str_ptr, sizeof(l_struct.ut_line));
-#if HAVE_STRUCT_UTMP_UT_ID
-    strncpy(l_struct.ut_id, str_ptr + strlen(str_ptr) - sizeof(l_struct.ut_id), sizeof(l_struct.ut_id));
-#endif
-#endif
-
-#if HAVE_UTMPX
-    gettimeofday(&l_struct.ut_tv, 0);
-#else
-    l_struct.ut_time = time(0);
-#endif
-
-#if HAVE_LOGIN
-#if HAVE_LOGINX
-    ::loginx(&l_struct);
-#else
-    ::login(&l_struct);
-#endif
-#else
-#if HAVE_STRUCT_UTMP_UT_TYPE
-    l_struct.ut_type = USER_PROCESS;
-#endif
-#if HAVE_STRUCT_UTMP_UT_PID
-    l_struct.ut_pid = getpid();
-#if HAVE_STRUCT_UTMP_UT_SESSION
-    l_struct.ut_session = getsid(0);
-#endif
-#endif
-#if HAVE_UTMPX
-    utmpxname(_PATH_UTMPX);
-    setutxent();
-    pututxline(&l_struct);
-    endutxent();
-    updwtmpx(_PATH_WTMPX, &l_struct);
-#else
-    utmpname(_PATH_UTMP);
-    setutent();
-    pututline(&l_struct);
-    endutent();
-    updwtmp(_PATH_WTMP, &l_struct);
-#endif
-#endif
-#endif
 }
 
 void KPty::logout()
 {
-#ifdef UTEMPTER_PATH
-    Q_D(KPty);
-
-    // Emulating libutempter version 1.1.6
-    if (!d->utempterPath.isEmpty()) {
-        UtemptProcess utemptProcess;
-        utemptProcess.cmdFd = d->masterFd;
-        utemptProcess.setProgram(d->utempterPath);
-        utemptProcess.setArguments(QStringList(QStringLiteral(UTEMPTER_DEL)));
-        utemptProcess.setProcessChannelMode(QProcess::ForwardedChannels);
-        utemptProcess.start();
-        utemptProcess.waitForFinished();
-    }
-
-#else
-    Q_D(KPty);
-
-    const char *str_ptr = d->ttyName.data();
-    if (!memcmp(str_ptr, "/dev/", 5)) {
-        str_ptr += 5;
-    }
-#ifdef __GLIBC__
-    else {
-        const char *sl_ptr = strrchr(str_ptr, '/');
-        if (sl_ptr) {
-            str_ptr = sl_ptr + 1;
-        }
-    }
-#endif
-#if HAVE_LOGIN
-#if HAVE_LOGINX
-    ::logoutx(str_ptr, 0, DEAD_PROCESS);
-#else
-    ::logout(str_ptr);
-#endif
-#else
-#if HAVE_UTMPX
-    struct utmpx l_struct, *ut;
-#else
-    struct utmp l_struct, *ut;
-#endif
-    memset(&l_struct, 0, sizeof(l_struct));
-
-    strncpy(l_struct.ut_line, str_ptr, sizeof(l_struct.ut_line));
-
-#if HAVE_UTMPX
-    utmpxname(_PATH_UTMPX);
-    setutxent();
-    if ((ut = getutxline(&l_struct))) {
-#else
-    utmpname(_PATH_UTMP);
-    setutent();
-    if ((ut = getutline(&l_struct))) {
-#endif
-        memset(ut->ut_name, 0, sizeof(*ut->ut_name));
-        memset(ut->ut_host, 0, sizeof(*ut->ut_host));
-#if HAVE_STRUCT_UTMP_UT_SYSLEN
-        ut->ut_syslen = 0;
-#endif
-#if HAVE_STRUCT_UTMP_UT_TYPE
-        ut->ut_type = DEAD_PROCESS;
-#endif
-#if HAVE_UTMPX
-        gettimeofday(&(ut->ut_tv), 0);
-        pututxline(ut);
-    }
-    endutxent();
-#else
-        ut->ut_time = time(0);
-        pututline(ut);
-    }
-    endutent();
-#endif
-#endif
-#endif
 }
 
 bool KPty::tcGetAttr(struct ::termios *ttmode) const

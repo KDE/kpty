@@ -14,7 +14,6 @@
 #include <config-pty.h>
 
 #include <QByteArray>
-#include <QString>
 
 class KPtyPrivate
 {
@@ -32,7 +31,6 @@ public:
     bool ownMaster : 1;
 
     QByteArray ttyName;
-    QString utempterPath;
 
     bool withCTty = true;
 

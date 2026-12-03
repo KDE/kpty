@@ -21,16 +21,6 @@
 #cmakedefine01 HAVE_SYS_STROPTS_H
 #cmakedefine01 HAVE_SYS_FILIO_H
 
-#cmakedefine01 HAVE_UTEMPTER
-#cmakedefine01 HAVE_LOGIN
-#cmakedefine01 HAVE_UTMPX
-#cmakedefine01 HAVE_LOGINX
-#cmakedefine01 HAVE_STRUCT_UTMP_UT_TYPE
-#cmakedefine01 HAVE_STRUCT_UTMP_UT_PID
-#cmakedefine01 HAVE_STRUCT_UTMP_UT_SESSION
-#cmakedefine01 HAVE_STRUCT_UTMP_UT_SYSLEN
-#cmakedefine01 HAVE_STRUCT_UTMP_UT_ID
-
 #cmakedefine01 HAVE_SYS_TIME_H
 
 /*

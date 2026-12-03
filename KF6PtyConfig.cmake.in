@@ -3,6 +3,6 @@
 include(CMakeFindDependencyMacro)
 find_dependency(KF6CoreAddons "@KF_DEP_VERSION@")
 
-set(KPty_HAVE_UTEMPTER "@UTEMPTER_FOUND@")
+set(KPty_HAVE_UTEMPTER FALSE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/KF6PtyTargets.cmake")

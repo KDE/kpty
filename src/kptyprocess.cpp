@@ -8,9 +8,7 @@
 #include "kptyprocess.h"
 
 #include <kptydevice.h>
-#include <kuser.h>
 
-#include <stdlib.h>
 #include <unistd.h>
 
 //////////////////
@@ -26,7 +24,6 @@ public:
 
     std::unique_ptr<KPtyDevice> pty;
     KPtyProcess::PtyChannels ptyChannels = KPtyProcess::NoChannels;
-    bool addUtmp = false;
 };
 
 KPtyProcess::KPtyProcess(QObject *parent)
@@ -43,9 +40,6 @@ KPtyProcess::KPtyProcess(int ptyMasterFd, QObject *parent)
     auto parentChildProcModifier = KProcess::childProcessModifier();
     setChildProcessModifier([d, parentChildProcModifier]() {
         d->pty->setCTty();
-        if (d->addUtmp) {
-            d->pty->login(KUser(KUser::UseRealUserID).loginName().toLocal8Bit().constData(), qgetenv("DISPLAY").constData());
-        }
         if (d->ptyChannels & StdinChannel) {
             dup2(d->pty->slaveFd(), 0);
         }
@@ -68,23 +62,9 @@ KPtyProcess::KPtyProcess(int ptyMasterFd, QObject *parent)
     } else {
         d->pty->open(ptyMasterFd);
     }
-
-    connect(this, &QProcess::stateChanged, this, [this](QProcess::ProcessState state) {
-        if (state == QProcess::NotRunning && d_ptr->addUtmp) {
-            d_ptr->pty->logout();
-        }
-    });
 }
 
-KPtyProcess::~KPtyProcess()
-{
-    Q_D(KPtyProcess);
-
-    if (state() != QProcess::NotRunning && d->addUtmp) {
-        d->pty->logout();
-        disconnect(this, &QProcess::stateChanged, this, nullptr);
-    }
-}
+KPtyProcess::~KPtyProcess() = default;
 
 void KPtyProcess::setPtyChannels(PtyChannels channels)
 {
@@ -100,18 +80,13 @@ KPtyProcess::PtyChannels KPtyProcess::ptyChannels() const
     return d->ptyChannels;
 }
 
-void KPtyProcess::setUseUtmp(bool value)
+void KPtyProcess::setUseUtmp(bool)
 {
-    Q_D(KPtyProcess);
-
-    d->addUtmp = value;
 }
 
 bool KPtyProcess::isUseUtmp() const
 {
-    Q_D(const KPtyProcess);
-
-    return d->addUtmp;
+    return false;
 }
 
 KPtyDevice *KPtyProcess::pty() const
