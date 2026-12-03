@@ -34,8 +34,7 @@ public:
     /*!
      * Destructor:
      *
-     *  If the pty is still open, it will be closed. Note, however, that
-     *  an utmp registration is not undone.
+     * If the pty is still open, it will be closed.
      */
     ~KPtyDevice() override;
 

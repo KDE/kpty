@@ -28,7 +28,7 @@ class KPtyProcessPrivate;
  * it was opened successfully by checking that pty()->masterFd() is not -1.
  *
  * The PTY is always made the process' controlling TTY.
- * Utmp registration and connecting the stdio handles to the PTY are optional.
+ * Connecting the stdio handles to the PTY is optional.
  *
  * No attempt to integrate with QProcess' waitFor*() functions was made,
  * for it is impossible. Note that execute() does not work with the PTY, too.
@@ -114,25 +114,26 @@ public:
      */
     PtyChannels ptyChannels() const;
 
+// TODO(KF7): Remove the login accounting methods and their definitions.
+#if KPTY_ENABLE_DEPRECATED_SINCE(6, 33)
     /*!
-     * Set whether to register the process as a TTY login in utmp.
+     * Formerly enabled or disabled utmp registration. This function has no effect.
      *
-     * Utmp is disabled by default.
-     * It should enabled for interactively fed processes, like terminal
-     * emulations.
+     * \a value The requested registration setting. This argument is ignored.
      *
-     * This function must be called before starting the process.
-     *
-     * \a value whether to register in utmp.
+     * \deprecated [6.33] Per-terminal login accounting has been removed.
      */
+    KPTY_DEPRECATED_VERSION(6, 33, "Per-terminal login accounting has been removed")
     void setUseUtmp(bool value);
 
     /*!
-     * Get whether to register the process as a TTY login in utmp.
+     * Always returns \c false because utmp support has been removed.
      *
-     * Returns whether to register in utmp
+     * \deprecated [6.33] Per-terminal login accounting has been removed.
      */
+    KPTY_DEPRECATED_VERSION(6, 33, "Per-terminal login accounting has been removed")
     bool isUseUtmp() const;
+#endif
 
     /*!
      * Get the PTY device of this process.

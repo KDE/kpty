@@ -23,6 +23,7 @@ ecm_generate_export_header(KF6Pty
     VERSION ${KPTY_VERSION}
     USE_VERSION_HEADER
     DEPRECATED_BASE_VERSION 0
+    DEPRECATION_VERSIONS 6.33
 )
 
 ecm_qt_declare_logging_category(KF6Pty
@@ -45,9 +46,6 @@ target_link_libraries(KF6Pty PUBLIC Qt6::Core
                                     KF6::I18n)
 
 target_include_directories(KF6Pty PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
-if(UTEMPTER_FOUND)
-  target_compile_definitions(KF6Pty PRIVATE ${UTEMPTER_COMPILE_FLAGS})
-endif()
 
 ecm_generate_headers(KPty_CamelCase_HEADERS
   HEADER_NAMES
@@ -79,10 +77,11 @@ ecm_installed_library_check_include_strings(KF6Pty
     HEADERS ${KPty_CamelCase_HEADERS}
 )
 
+# TODO(KF7): Remove this check with the deprecated package variable.
 ecm_installed_library_check_cmake_variable(KF6Pty
     NAME "KPty_HAVE_UTEMPTER"
     TYPE BOOL
-    VALUE ${UTEMPTER_FOUND}
+    VALUE FALSE
 )
 
 ecm_installed_library_check_version_preprocessor_macros(KF6Pty
