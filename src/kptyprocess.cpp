@@ -7,7 +7,7 @@
 
 #include "kptyprocess.h"
 
-#include <kptydevice.h>
+#include "kptydevice.h"
 #include <kuser.h>
 
 #include <stdlib.h>
